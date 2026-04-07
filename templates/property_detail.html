@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('home') }}" style="color: var(--primary-blue);">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ property.title }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Images Section -->
+        <div class="col-md-8 mb-4">
+            <div class="card">
+                <div class="card-body p-0">
+                    <!-- Main Image -->
+                    {% set image_list = [] %}
+                    {% if property.images %}
+                        {% if property.images is string %}
+                            {% try %}
+                                {% set image_list = property.images|from_json %}
+                            {% except %}
+                                {% set image_list = [] %}
+                            {% endtry %}
+                        {% else %}
+                            {% set image_list = property.images %}
+                        {% endif %}
+                    {% endif %}
+                    
+                    {% if image_list and image_list[0] %}
+                        <img src="{{ url_for('static', filename='uploads/' + image_list[0]) }}" 
+                             class="img-fluid w-100" 
+                             id="mainImage"
+                             style="height: 500px; object-fit: cover;"
+                             alt="{{ property.title }}">
+                    {% else %}
+                        <img src="https://via.placeholder.com/800x500?text=Property+Image" 
+                             class="img-fluid w-100" 
+                             style="height: 500px; object-fit: cover;"
+                             alt="{{ property.title }}">
+                    {% endif %}
+                    
+                    <!-- Thumbnail Gallery -->
+                    {% if image_list|length > 1 %}
+                    <div class="row p-2 g-2">
+                        {% for image in image_list[:4] %}
+                        <div class="col-3">
+                            <img src="{{ url_for('static', filename='uploads/' + image) }}" 
+                                 class="img-fluid thumbnail" 
+                                 style="height: 100px; object-fit: cover; cursor: pointer; border: 2px solid transparent;"
+                                 onclick="changeMainImage(this.src)"
+                                 alt="Thumbnail">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Property Details -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h2 class="fw-bold mb-3">{{ property.title }}</h2>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                                <strong>Location:</strong> {{ property.location }}
+                            </p>
+                            <p class="mb-2">
+                                <i class="fas fa-tag text-primary me-2"></i>
+                                <strong>Price:</strong> 
+                                <span class="fw-bold" style="color: var(--primary-blue); font-size: 1.2rem;">
+                                    UGX {{ "{:,.0f}".format(property.price) }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <i class="fas fa-calendar text-primary me-2"></i>
+                                <strong>Listed:</strong> {{ property.created_at.strftime('%B %d, %Y') }}
+                            </p>
+                            <p class="mb-2">
+                                <i class="fas fa-eye text-primary me-2"></i>
+                                <strong>Views:</strong> {{ property.view_count }}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Property Features -->
+                    <div class="row text-center mb-4 p-3" style="background-color: var(--light-blue); border-radius: 10px;">
+                        {% if property.bedrooms %}
+                        <div class="col-md-3">
+                            <i class="fas fa-bed fa-2x mb-2" style="color: var(--primary-blue);"></i>
+                            <h5 class="fw-bold">{{ property.bedrooms }}</h5>
+                            <small class="text-muted">Bedrooms</small>
+                        </div>
+                        {% endif %}
+                        {% if property.bathrooms %}
+                        <div class="col-md-3">
+                            <i class="fas fa-bath fa-2x mb-2" style="color: var(--primary-blue);"></i>
+                            <h5 class="fw-bold">{{ property.bathrooms }}</h5>
+                            <small class="text-muted">Bathrooms</small>
+                        </div>
+                        {% endif %}
+                        {% if property.area_sqm %}
+                        <div class="col-md-3">
+                            <i class="fas fa-ruler-combined fa-2x mb-2" style="color: var(--primary-blue);"></i>
+                            <h5 class="fw-bold">{{ property.area_sqm }}</h5>
+                            <small class="text-muted">Square Meters</small>
+                        </div>
+                        {% endif %}
+                        {% if property.property_type %}
+                        <div class="col-md-3">
+                            <i class="fas fa-home fa-2x mb-2" style="color: var(--primary-blue);"></i>
+                            <h5 class="fw-bold">{{ property.property_type|capitalize }}</h5>
+                            <small class="text-muted">Type</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <h4 class="fw-bold mb-3">Description</h4>
+                        <p class="text-muted">{{ property.description }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar - Inquiry Form -->
+        <div class="col-md-4">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-header" style="background-color: var(--primary-blue); color: white;">
+                    <h5 class="mb-0"><i class="fas fa-envelope me-2"></i>Make Inquiry</h5>
+                </div>
+                <div class="card-body">
+                    <form id="inquiryForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Your Name *</label>
+                            <input type="text" class="form-control" id="buyerName" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email Address *</label>
+                            <input type="email" class="form-control" id="buyerEmail" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Phone Number *</label>
+                            <input type="tel" class="form-control" id="buyerPhone" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Message *</label>
+                            <textarea class="form-control" id="buyerMessage" rows="4" required
+                                      placeholder="I'm interested in this property..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-custom w-100">
+                            <i class="fas fa-paper-plane me-2"></i>Send Inquiry
+                        </button>
+                    </form>
+                    
+                    <div class="alert alert-success mt-3" id="inquirySuccess" style="display: none;">
+                        <i class="fas fa-check-circle"></i>
+                        Inquiry sent successfully! The seller will contact you soon.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Seller Info -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Listed By</h5>
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
+                             style="width: 50px; height: 50px;">
+                            <i class="fas fa-user text-white fa-lg"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold">{{ property.seller.full_name }}</h6>
+                            <small class="text-muted">Verified Seller</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Change main image on thumbnail click
+function changeMainImage(src) {
+    document.getElementById('mainImage').src = src;
+    
+    // Update border of selected thumbnail
+    document.querySelectorAll('.thumbnail').forEach(img => {
+        if (img.src === src) {
+            img.style.borderColor = 'var(--primary-blue)';
+        } else {
+            img.style.borderColor = 'transparent';
+        }
+    });
+}
+
+// Handle inquiry form submission
+document.getElementById('inquiryForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        name: document.getElementById('buyerName').value,
+        email: document.getElementById('buyerEmail').value,
+        phone: document.getElementById('buyerPhone').value,
+        message: document.getElementById('buyerMessage').value
+    };
+    
+    fetch(`/property/{{ property.id }}/inquire`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.message === 'Inquiry sent successfully') {
+            document.getElementById('inquirySuccess').style.display = 'block';
+            document.getElementById('inquiryForm').reset();
+            
+            setTimeout(() => {
+                document.getElementById('inquirySuccess').style.display = 'none';
+            }, 5000);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+    });
+});
+
+// Helper function for JSON parsing
+function from_json(str) {
+    try {
+        return JSON.parse(str);
+    } catch (e) {
+        return [];
+    }
+}
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

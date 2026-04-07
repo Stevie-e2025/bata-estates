@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <h1>Find Your Dream Property</h1>
+        <p>Discover the best properties in Uganda. Buy, Sell, and Connect with Real Estate Professionals.</p>
+        <div class="mt-4">
+            {% if current_user.is_authenticated %}
+                {% if current_user.role == 'seller' %}
+                    <a href="{{ url_for('upload_property') }}" class="btn btn-light btn-lg me-2">Upload Property</a>
+                    <a href="{{ url_for('seller_dashboard') }}" class="btn btn-outline-light btn-lg">My Dashboard</a>
+                {% endif %}
+            {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-light btn-lg me-2">Start Selling</a>
+                <a href="#listings" class="btn btn-outline-light btn-lg">Browse Properties</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-4 mb-4">
+                <div class="p-4">
+                    <i class="fas fa-home fa-3x text-primary mb-3"></i>
+                    <h3>Wide Selection</h3>
+                    <p>Choose from hundreds of verified properties across Uganda</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="p-4">
+                    <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                    <h3>Secure Platform</h3>
+                    <p>Safe transactions with verified sellers and secure payments</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="p-4">
+                    <i class="fas fa-headset fa-3x text-primary mb-3"></i>
+                    <h3>24/7 Support</h3>
+                    <p>Our team is always ready to assist you</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Properties -->
+<section id="listings" class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Featured Properties</h2>
+            <p class="text-muted">Latest properties added to our platform</p>
+        </div>
+        
+        <div class="row">
+            {% for property in properties %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    {% if property.images %}
+                        {% set images = property.images|safe if property.images is string else property.images %}
+                        {% if images %}
+                            {% set image_list = images|from_json %}
+                            {% if image_list and image_list[0] %}
+                                <img src="{{ url_for('static', filename='uploads/' + image_list[0]) }}" class="property-img" alt="{{ property.title }}">
+                            {% else %}
+                                <img src="https://via.placeholder.com/400x300?text=Property+Image" class="property-img" alt="{{ property.title }}">
+                            {% endif %}
+                        {% else %}
+                            <img src="https://via.placeholder.com/400x300?text=Property+Image" class="property-img" alt="{{ property.title }}">
+                        {% endif %}
+                    {% else %}
+                        <img src="https://via.placeholder.com/400x300?text=Property+Image" class="property-img" alt="{{ property.title }}">
+                    {% endif %}
+                    
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title fw-bold">{{ property.title }}</h5>
+                            <span class="price-tag">UGX {{ "{:,.0f}".format(property.price) }}</span>
+                        </div>
+                        
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-map-marker-alt"></i> {{ property.location }}
+                        </p>
+                        
+                        <div class="row text-center mb-3">
+                            {% if property.bedrooms %}
+                            <div class="col-4">
+                                <i class="fas fa-bed text-primary"></i>
+                                <small>{{ property.bedrooms }} Beds</small>
+                            </div>
+                            {% endif %}
+                            {% if property.bathrooms %}
+                            <div class="col-4">
+                                <i class="fas fa-bath text-primary"></i>
+                                <small>{{ property.bathrooms }} Baths</small>
+                            </div>
+                            {% endif %}
+                            {% if property.area_sqm %}
+                            <div class="col-4">
+                                <i class="fas fa-ruler-combined text-primary"></i>
+                                <small>{{ property.area_sqm }} sqm</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-eye"></i> {{ property.view_count }} views
+                            </small>
+                            <a href="{{ url_for('view_property', property_id=property.id) }}" class="btn btn-custom">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center mt-4">
+            <button class="btn btn-outline-primary btn-lg">View All Properties</button>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5" style="background: linear-gradient(135deg, #003366, #0056b3);">
+    <div class="container text-center text-white">
+        <h2 class="fw-bold mb-3">Ready to List Your Property?</h2>
+        <p class="mb-4">Join thousands of sellers already using BATA REALTY</p>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('upload_property') }}" class="btn btn-light btn-lg">Upload Property Now</a>
+        {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-light btn-lg">Register Now</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Custom JSON filter for Jinja2
+function from_json(str) {
+    try {
+        return JSON.parse(str);
+    } catch (e) {
+        return [];
+    }
+}
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

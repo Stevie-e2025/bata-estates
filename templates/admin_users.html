@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold" style="color: var(--primary-blue);">
+                <i class="fas fa-users me-2"></i>Manage Users
+            </h2>
+            <a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--primary-blue); color: white;">
+            <h5 class="mb-0">All Users</h5>
+            <div class="d-flex gap-2">
+                <select class="form-select form-select-sm" id="roleFilter" style="width: 150px;">
+                    <option value="">All Roles</option>
+                    <option value="seller">Sellers</option>
+                    <option value="admin">Admins</option>
+                </select>
+                <input type="text" class="form-control form-control-sm" id="searchInput" placeholder="Search users..." style="width: 250px;">
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Properties</th>
+                            <th>Subscription</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr class="user-row" 
+                            data-name="{{ user.full_name|lower }}" 
+                            data-email="{{ user.email|lower }}"
+                            data-role="{{ user.role }}">
+                            <td>{{ user.id }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-2" 
+                                         style="width: 35px; height: 35px; font-size: 14px;">
+                                        {{ user.full_name[0]|upper }}
+                                    </div>
+                                    <strong>{{ user.full_name }}</strong>
+                                </div>
+                            </td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.phone_number }}</td>
+                            <td>
+                                {% if user.role == 'admin' %}
+                                    <span class="badge bg-danger">Admin</span>
+                                {% else %}
+                                    <span class="badge bg-primary">Seller</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.properties|length }}</td>
+                            <td>
+                                {% if user.subscription %}
+                                    <span class="badge bg-info">{{ user.subscription.plan_type|capitalize }}</span>
+                                    {% if user.subscription.is_active and user.subscription.end_date > now() %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Expired</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">None</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <button onclick="viewUserDetails({{ user.id }})" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button onclick="toggleUserStatus({{ user.id }})" class="btn btn-sm btn-outline-warning">
+                                    <i class="fas fa-ban"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Search functionality
+document.getElementById('searchInput').addEventListener('keyup', function() {
+    filterUsers();
+});
+
+// Role filter
+document.getElementById('roleFilter').addEventListener('change', function() {
+    filterUsers();
+});
+
+function filterUsers() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const roleFilter = document.getElementById('roleFilter').value;
+    const rows = document.querySelectorAll('.user-row');
+    
+    rows.forEach(row => {
+        const name = row.getAttribute('data-name');
+        const email = row.getAttribute('data-email');
+        const role = row.getAttribute('data-role');
+        
+        const matchesSearch = name.includes(searchTerm) || email.includes(searchTerm);
+        const matchesRole = !roleFilter || role === roleFilter;
+        
+        if (matchesSearch && matchesRole) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+// View user details
+function viewUserDetails(userId) {
+    alert('User detail view would open here. User ID: ' + userId);
+    // In a full implementation, this would open a modal with detailed user information
+}
+
+// Toggle user status
+function toggleUserStatus(userId) {
+    if (!confirm('Are you sure you want to toggle this user status?')) {
+        return;
+    }
+    
+    alert('User status toggle functionality would be implemented here. User ID: ' + userId);
+}
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
